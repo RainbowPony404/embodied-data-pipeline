@@ -1,0 +1,9 @@
+*.mcap
+*.mp4
+*.db
+*.csv
+images/
+output/
+mcap_batch/
+test_batch/
+*.save
