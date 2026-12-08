@@ -4,6 +4,7 @@ import cv2
 import json
 import base64
 import pandas as pd
+import matplotlib.pyplot as plt
 from mcap.reader import make_reader
 
 def parse_mcap(folder):
@@ -126,6 +127,25 @@ def audit_data(df):
 
     return worst_joint, worst_file
 
+def plot_error(df, worst_joint, output_dir):
+    """画最差关节的误差曲线"""
+    errors = (df[f"Desired_{worst_joint}"] - df[f"Current_{worst_joint}"]).abs()
+
+    plt.style.use("dark_background")
+    plt.figure(figsize=(12, 5))
+    plt.plot(errors.values, color="#ff4d4d", linewidth=1)
+    plt.axhline(0.15, color="#ffcc00", linestyle="--", label="threshold 0.15")
+    plt.title(f"{worst_joint} Tracking Error")
+    plt.xlabel("Frame")
+    plt.ylabel("Abs Error (rad)")
+    plt.legend()
+    plt.tight_layout()
+
+    path = os.path.join(output_dir, "error_plot.png")
+    plt.savefig(path, dpi=150)
+    plt.close()
+    print(f"图表已保存: {path}")
+
 def export_jsonl(df, output_dir, threshold=0.15):
     """导出训练集和异常报告"""
     good = df[df["Worst_Error"] <= threshold]
@@ -174,12 +194,15 @@ def main():
     print(f"   对齐后 {len(aligned)} 行，未匹配 {aligned['joint_timestamp'].isna().sum()} 行")
 
     aligned = drop_invalid_frames(aligned)
-    aligned = drop_blurry_frames(aligned, blur_threshold=300)   # ← 加这行
+    aligned = drop_blurry_frames(aligned, blur_threshold=300)
 
     print("3. 自动审计...")
-    audit_data(aligned)
+    worst_joint,worst_file = audit_data(aligned)
 
-    print("4. 导出 JSONL...")
+    print("4.画误差图")
+    plot_error(aligned,worst_joint,args.output)
+
+    print("5. 导出 JSONL...")
     os.makedirs(args.output, exist_ok=True)
     export_jsonl(aligned, args.output,args.threshold)
 
