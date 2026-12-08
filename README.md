@@ -25,4 +25,4 @@ mcap → 解析 → 时间戳对齐 → 质量审计 → 导出训练集/异常�
 
 ## 误差可视化
 
-![error](q29_error_plot.png)
+![error](error_plot.png)
